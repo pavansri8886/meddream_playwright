@@ -37,14 +37,16 @@ flowchart LR
 
 ## How results are checked
 
-The viewer draws everything on the image onto a single canvas: patient details, zoom, AI findings, scores and markings. None of this is page text that Playwright can read directly, so every AC names how its result is checked.
+The viewer draws everything on the image onto canvases: patient details, zoom, AI findings, scores and markings. None of this is page text that Playwright can read directly, so every AC names how its result is checked.
 
 | Check | How |
 |---|---|
 | Page text | Text read from the page, such as the study list, the study bar or a message |
 | Element state | The state of a page element, such as a button marked as active |
-| OCR | Text read from a screenshot of the image |
-| Screenshot | Part of the image compared with a reference screenshot, or measured in it |
+| OCR | Text read from the canvas the viewer draws it on: patient details and zoom from one layer, AI results from another |
+| Pixels | Measured in the drawn pixels: the red circle, its position, and the tissue under it |
+
+A layer only counts as shown when it is visible on screen. OCR often mixes up `i`, `l` and `1`, and `o` and `0`, and can add or drop spaces, so before comparing text both sides are lower-cased, spaces are removed and those characters are treated as the same. Apart from that, the text must match. Each viewer test adds screenshots to the test report as evidence.
 
 > [!NOTE]
 > MG means mammogram. LCC and RCC are the top-down (craniocaudal) images of the left and right breast. The viewer shows RCC on the **left** half of the screen and LCC on the **right**, as is usual for mammograms, so the ACs name the image, never the side of the screen.
@@ -90,7 +92,7 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 | Severity | 🔴 High |
 |---|---|
 | **Risk** | The doctor believes they are looking at the second patient while the first is still on screen |
-| **Seen in the demo** | Opening a second study adds it to the same viewer. The images on screen still belong to the first patient. The studies are marked 1 and 2, and the second has a different colour. With one study open, the study bar shows its number, date, modality and description, but not the patient's name or ID |
+| **Seen in the demo** | Opening a second study adds it to the same viewer. The images on screen still belong to the first patient. The studies are marked 1 and 2, and the second has a different colour. The study bar shows each study's number, date, modality and description, but not the patient's name or ID. The second study's patient icon has a small warning dot, and only clicking it shows "001" and "Anonym" |
 | **Test data** | The study from REQ 01, then the study with patient ID `001`, description `MAMMOGRAM`, dated 2001-01-09 10:59:33. Five studies have the ID `001` and two are dated 2001-01-09, so all three values are needed to find it |
 
 | AC | Given | When | Then | Check |
@@ -101,7 +103,7 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 | **4** | Both studies are open | I look at the study bar | Each study shows its patient's name or ID | Page text |
 
 > [!IMPORTANT]
-> AC 4 is expected to fail, because the study bar showed no patient name or ID. The number and date do not show whose study it is. It is kept as a documented patient safety finding.
+> AC 4 is expected to fail, because the study bar shows no patient name or ID: they appear only after clicking the small patient icon. The number and date do not show whose study it is. It is kept as a documented patient safety finding.
 
 [⬆ Back to summary](#summary)
 
@@ -164,8 +166,8 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 
 | AC | Given | When | Then | Check |
 |---|---|---|---|---|
-| **1** | The AI mammogram is open | I check the LCC image | It shows "Findings = 1", one red circle and the value 82 | OCR and screenshot |
-| **2** | The AI mammogram is open | I check the RCC image | It shows "Findings = 0" and no circle | OCR and screenshot |
+| **1** | The AI mammogram is open | I check the LCC image | It shows "Findings = 1", one red circle and the value 82 | OCR and pixels |
+| **2** | The AI mammogram is open | I check the RCC image | It shows "Findings = 0" and no circle | OCR and pixels |
 | **3** | The AI mammogram is open | I check both images | Both show "Case Score = 82" | OCR |
 
 [⬆ Back to summary](#summary)
@@ -179,14 +181,14 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 | Severity | 🔴 High |
 |---|---|
 | **Risk** | The marking moves away from the suspicious area and the doctor checks the wrong place |
-| **Seen in the demo** | The starting zoom fits the image to the window, so it depends on the window size: 0.33 when explored, 0.32 in a 1600 × 1000 window. Changing the zoom to 0.60 kept "Findings = 1" and "Case Score = 82". The marked area moved to the bottom edge of the screen, so the red circle was no longer fully visible |
+| **Seen in the demo** | The starting zoom fits the image to the window, so it depends on the window size: 0.33 when explored, 0.32 in a 1600 × 1000 window. Changing the zoom to 0.60 kept "Findings = 1" and "Case Score = 82". The marked area moved to the bottom edge of the screen, so the red circle was no longer fully visible. In a 1600 × 1000 window the circle moved off the screen, leaving only its "82" label at the edge, and the two AI lines were pushed into the top corner and drawn over each other, so "Findings = 1" could not be read until the image was panned. Panning one image also pans the other |
 | **Test data** | The study from REQ 01, LCC image, zoom 0.60. The starting zoom is read from the image, not assumed |
 
 | AC | Given | When | Then | Check |
 |---|---|---|---|---|
 | **1** | The AI results are visible | I change the zoom to 0.60 | The findings and the score stay the same | OCR |
-| **2** | The AI results are visible | I change the zoom to 0.60 | The circle stays over the same area of the breast | Screenshot |
-| **3** | I changed the zoom | I return to the starting zoom | The circle is in its original position | Screenshot |
+| **2** | The AI results are visible | I change the zoom to 0.60 | The circle stays over the same area of the breast | Pixels |
+| **3** | I changed the zoom | I return to the starting zoom | The circle is in its original position | Pixels |
 
 [⬆ Back to summary](#summary)
 
@@ -205,7 +207,7 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 | AC | Given | When | Then | Check |
 |---|---|---|---|---|
 | **1** | The AI markings are visible | I hide them | Text on or next to the image says the AI markings are hidden, for example "AI markings hidden" | OCR or page text |
-| **2** | The AI markings are hidden | I show them again | The same circle, findings and score return | OCR and screenshot |
+| **2** | The AI markings are hidden | I show them again | The same circle, findings and score return | OCR and pixels |
 | **3** | I hide the markings on the LCC image | I check the RCC image | It still shows "Findings = 0" and "Case Score = 82" | OCR |
 
 > [!IMPORTANT]
@@ -222,7 +224,7 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 | Severity | 🟠 Medium |
 |---|---|
 | **Risk** | The user does not know the image may be incomplete and relies on it |
-| **Seen in the demo** | In a browser without WebGL2 support, the message "Unable to initialize shared WebGL2 context" appeared and closed by itself after a few seconds. The bell icon still showed 1 notification |
+| **Seen in the demo** | In a browser without WebGL2 support, the message "Unable to initialize shared WebGL2 context. Your browser or machine may not support it." appeared and closed by itself after a few seconds. The bell icon still showed 1 notification |
 | **Test data** | A browser with WebGL turned off, run as a separate browser setup in the Playwright config |
 
 | AC | Given | When | Then | Check |
@@ -242,5 +244,6 @@ The viewer draws everything on the image onto a single canvas: patient details, 
 * The tests check that AI results are **displayed** correctly. They do not check whether the AI result is medically correct.
 * The demo data belongs to MedDream and can change, so tests should not depend on a fixed total such as 49 studies.
 * No real patient data is used or uploaded.
-* The viewer needs WebGL2. With software rendering and no GPU, as on the GitHub Actions runner, the images were still loading after 75 seconds. With a GPU they loaded in about 15 seconds. Viewer tests need a GPU or long timeouts.
+* The viewer needs WebGL2. With a GPU a mammogram loads in 10 to 20 seconds. Loading with software rendering, as on the GitHub Actions runner, has not been timed reliably, so viewer tests there may need longer.
+* Two viewers loading at the same time stall each other, and the shared demo is sometimes slow for minutes. Viewer tests therefore run one at a time, wait up to 150 seconds for the images, and are retried once. A retried test is reported as flaky.
 * Firefox and WebKit were not checked and may behave differently.
