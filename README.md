@@ -22,7 +22,7 @@ The process follows the ideas of **IEC 62304** (software lifecycle) and **ISO 14
 
 ## Documents
 
-* 📋 [Requirements, risks and acceptance criteria](docs/requirements.md)
+* 📋 [Requirements, risks and acceptance criteria](requirements.md)
 
 ## Progress
 
