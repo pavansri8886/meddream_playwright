@@ -1,0 +1,30 @@
+{
+  "name": "meddream_playwright",
+  "version": "1.0.0",
+  "description": "Risk-based Playwright tests for the MedDream public demo viewer",
+  "scripts": {
+    "test": "playwright test",
+    "test:list": "playwright test --project=study-list",
+    "test:viewer": "playwright test --project=viewer --project=viewer-webgl-off",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavansri8886/meddream_playwright.git"
+  },
+  "keywords": [],
+  "author": "Pavan Kumar Naganaboina",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/pavansri8886/meddream_playwright/issues"
+  },
+  "homepage": "https://github.com/pavansri8886/meddream_playwright#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "tesseract.js": "^7.0.0",
+    "typescript": "^7.1.2"
+  }
+}
